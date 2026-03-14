@@ -4,7 +4,7 @@
  * changes to the libraries and their usages.
  */
 
-package com.example.myapplication.presentation
+package si.steblaj.sloveniaairquality.presentation
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -24,8 +24,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
-import com.example.myapplication.R
-import com.example.myapplication.presentation.theme.MyApplicationTheme
+import si.steblaj.sloveniaairquality.R
+import si.steblaj.sloveniaairquality.presentation.theme.MyApplicationTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

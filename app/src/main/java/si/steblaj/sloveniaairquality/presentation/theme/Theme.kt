@@ -1,4 +1,4 @@
-package com.example.myapplication.presentation.theme
+package si.steblaj.sloveniaairquality.presentation.theme
 
 import androidx.compose.runtime.Composable
 import androidx.wear.compose.material.MaterialTheme

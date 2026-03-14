@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.myapplication"
+    namespace = "si.steblaj.sloveniaairquality"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.myapplication"
+        applicationId = "si.steblaj.sloveniaairquality"
         minSdk = 30
         targetSdk = 34
         versionCode = 1

@@ -1,4 +1,4 @@
-package com.example.myapplication.tile
+package si.steblaj.sloveniaairquality.tile
 
 import android.content.Context
 import androidx.compose.runtime.Composable

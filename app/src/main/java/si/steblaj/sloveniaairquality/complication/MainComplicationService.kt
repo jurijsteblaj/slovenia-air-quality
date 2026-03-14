@@ -1,4 +1,4 @@
-package com.example.myapplication.complication
+package si.steblaj.sloveniaairquality.complication
 
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationType
@@ -10,7 +10,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.xmlpull.v1.XmlPullParser
 import java.io.StringReader
-import kotlin.math.roundToInt
 import android.util.Log
 import android.util.Xml
 import kotlinx.coroutines.Dispatchers
