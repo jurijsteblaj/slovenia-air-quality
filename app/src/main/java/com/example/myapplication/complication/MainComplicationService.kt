@@ -32,8 +32,6 @@ class MainComplicationService : SuspendingComplicationDataSourceService() {
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData {
         // Fetch AQI data asynchronously
-        //val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-        //CoroutineScope(Dispatchers.IO).launch {
         return withContext(Dispatchers.IO) {
             try {
                 val xml = fetchXml(xmlUrl)
@@ -99,7 +97,6 @@ class MainComplicationService : SuspendingComplicationDataSourceService() {
                         val sifra = parser.getAttributeValue(null, "sifra")
                         insideTarget = (sifra == targetSifra)
                     } else if (insideTarget) {
-                        // capture tags of interest: no2, pm10, pm2.5, nox
                         when (name?.lowercase()) {
                             "no2", "pm10", "pm2.5", "nox", "o3" -> {
                                 val text = parser.nextText().trim()
@@ -123,44 +120,7 @@ class MainComplicationService : SuspendingComplicationDataSourceService() {
     }
 
     private fun calculateAQI(pm25: Double?, pm10: Double?, no2: Double?, o3: Double?): Int {
-        fun getPM25AQI(value: Double?): Int {
-            val thresholds = arrayOf(0, 5, 15, 50, 90, 140)
-            return if (value == null) {
-                -1
-            } else {
-                thresholds.indexOfLast { it <= value }
-            }
-        }
-
-        fun getPM10AQI(value: Double?): Int {
-            val thresholds = arrayOf(0, 15, 45, 120, 195, 270)
-            return if (value == null) {
-                -1
-            } else {
-                thresholds.indexOfLast { it <= value }
-            }
-        }
-
-        fun getNO2AQI(value: Double?): Int {
-            val thresholds = arrayOf(0, 10, 25, 60, 100, 150)
-            return if (value == null) {
-                -1
-            } else {
-                thresholds.indexOfLast { it <= value }
-            }
-        }
-
-        fun getO3AQI(value: Double?): Int {
-            val thresholds = arrayOf(0, 60, 100, 120, 160, 180)
-            return if (value == null) {
-                -1
-            } else {
-                thresholds.indexOfLast { it <= value }
-            }
-        }
-
-        fun getSO2AQI(value: Double?): Int {
-            val thresholds = arrayOf(0, 20, 40, 125, 190, 275)
+        fun getPollutantAQI(value: Double?, thresholds: Array<Int>): Int {
             return if (value == null) {
                 -1
             } else {
@@ -169,12 +129,13 @@ class MainComplicationService : SuspendingComplicationDataSourceService() {
         }
 
         // Calculate AQIs for each pollutant
-        val pm25AQI = getPM25AQI(pm25)
-        val pm10AQI = getPM10AQI(pm10)
-        val no2AQI = getNO2AQI(no2)
-        val o3AQI = getO3AQI(o3)
+        val pm25AQI = getPollutantAQI(pm25, arrayOf(0, 5, 15, 50, 90, 140))
+        val pm10AQI = getPollutantAQI(pm10, arrayOf(0, 15, 45, 120, 195, 270))
+        val no2AQI = getPollutantAQI(no2, arrayOf(0, 10, 25, 60, 100, 150))
+        val o3AQI = getPollutantAQI(o3, arrayOf(0, 60, 100, 120, 160, 180))
+        val so2AQI = getPollutantAQI(null, arrayOf(0, 20, 40, 125, 190, 275))
         Log.i("calculateAQI", "PM2.5 $pm25 $pm25AQI PM10 $pm10 $pm10AQI NO2 $no2 $no2AQI O3 $o3 $o3AQI")
 
-        return maxOf(pm25AQI, pm10AQI, no2AQI, o3AQI)
+        return maxOf(pm25AQI, pm10AQI, no2AQI, o3AQI, so2AQI)
     }
 }
