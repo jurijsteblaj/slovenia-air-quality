@@ -27,7 +27,7 @@ class MainComplicationService : SuspendingComplicationDataSourceService() {
         if (type != ComplicationType.SHORT_TEXT) {
             return null
         }
-        return createComplicationData("Mon", "Monday")
+        return createComplicationData("DOB", "Dobra")
     }
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData {
