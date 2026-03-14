@@ -14,6 +14,9 @@ import android.util.Log
 import android.util.Xml
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.format.char
 
 /**
  * Skeleton for complication data source that returns short text.
@@ -21,6 +24,11 @@ import kotlinx.coroutines.withContext
 class MainComplicationService : SuspendingComplicationDataSourceService() {
     private val client = OkHttpClient()
     private val xmlUrl = "https://www.arso.gov.si/xml/zrak/ones_zrak_urni_podatki_zadnji.xml"
+    private val timeFormat = LocalDateTime.Format {
+        date(LocalDate.Formats.ISO)
+        char(' ')
+        hour(); char(':'); minute();
+    }
 
     override fun getPreviewData(type: ComplicationType): ComplicationData? {
         if (type != ComplicationType.SHORT_TEXT) {
@@ -34,19 +42,24 @@ class MainComplicationService : SuspendingComplicationDataSourceService() {
         return withContext(Dispatchers.IO) {
             try {
                 val xml = fetchXml(xmlUrl)
-                val primary = xml?.let { parsePollutantsForStation(it, "E405") }
-                val secondary = xml?.let { parsePollutantsForStation(it, "E403") }
-                val aqi = calculateAQI(
-                    primary?.get("pm2.5") ?: secondary?.get("pm2.5"),
-                    primary?.get("pm10") ?: secondary?.get("pm10"),
-                    primary?.get("no2") ?: secondary?.get("no2"),
-                    primary?.get("o3") ?: secondary?.get("o3")
-                )
+                val (time, aqi) = if (xml == null) {
+                    Pair(null, null)
+                }
+                else {
+                    val (time, primary) = parsePollutantsForStation(xml, "E405")
+                    val secondary = parsePollutantsForStation(xml, "E403").component2()
+                    Pair(time, calculateAQI(
+                        primary["pm2.5"] ?: secondary["pm2.5"],
+                        primary["pm10"] ?: secondary["pm10"],
+                        primary["no2"] ?: secondary["no2"],
+                        primary["o3"] ?: secondary["o3"]
+                    ))
+                }
 
-                val display = if (aqi == null || aqi == -1) {
+                val display = if (aqi == null || time == null || aqi == -1) {
                     "—"
                 } else {
-                    arrayOf("Z DOB", "DOB", "SPR", "SLA", "Z SLA", "I SLA")[aqi]
+                    arrayOf("Z DOB", "DOB", "SPR", "SLA", "Z SLA", "I SLA")[aqi] + " @" + time.hour.toString()
                 }
                 Log.i("ComplicationProvider", "Updated complication: $display")
                 withContext(Dispatchers.IO) {
@@ -80,8 +93,9 @@ class MainComplicationService : SuspendingComplicationDataSourceService() {
         }
     }
 
-    private fun parsePollutantsForStation(xml: String, targetSifra: String): Map<String, Double?> {
+    private fun parsePollutantsForStation(xml: String, targetSifra: String): Pair<LocalDateTime?, MutableMap<String, Double?>> {
         val result = mutableMapOf<String, Double?>()
+        var measurementTime: LocalDateTime? = null;
         var insideTarget = false
 
         val parser: XmlPullParser = Xml.newPullParser()
@@ -102,6 +116,9 @@ class MainComplicationService : SuspendingComplicationDataSourceService() {
                                 val num = text.toDoubleOrNull()
                                 result[name.lowercase()] = num
                             }
+                            "datum_do" -> {
+                                measurementTime = timeFormat.parse(parser.nextText().trim())
+                            }
                         }
                     }
                 }
@@ -115,7 +132,7 @@ class MainComplicationService : SuspendingComplicationDataSourceService() {
             eventType = parser.next()
         }
 
-        return result
+        return Pair(measurementTime, result)
     }
 
     private fun calculateAQI(pm25: Double?, pm10: Double?, no2: Double?, o3: Double?): Int {
