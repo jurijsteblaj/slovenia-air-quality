@@ -37,8 +37,14 @@ class MainComplicationService : SuspendingComplicationDataSourceService() {
         return withContext(Dispatchers.IO) {
             try {
                 val xml = fetchXml(xmlUrl)
-                val pollutants = xml?.let { parsePollutantsForStation(it, "E405") }
-                val aqi = pollutants?.let { calculateAQI(it["pm2.5"], it["pm10"], it["no2"]) }
+                val primary = xml?.let { parsePollutantsForStation(it, "E405") }
+                val secondary = xml?.let { parsePollutantsForStation(it, "E403") }
+                val aqi = calculateAQI(
+                    primary?.get("pm2.5") ?: secondary?.get("pm2.5"),
+                    primary?.get("pm10") ?: secondary?.get("pm10"),
+                    primary?.get("no2") ?: secondary?.get("no2"),
+                    primary?.get("o3") ?: secondary?.get("o3")
+                )
 
                 val display = if (aqi == null || aqi == -1) {
                     "—"
@@ -95,7 +101,7 @@ class MainComplicationService : SuspendingComplicationDataSourceService() {
                     } else if (insideTarget) {
                         // capture tags of interest: no2, pm10, pm2.5, nox
                         when (name?.lowercase()) {
-                            "no2", "pm10", "pm2.5", "nox" -> {
+                            "no2", "pm10", "pm2.5", "nox", "o3" -> {
                                 val text = parser.nextText().trim()
                                 val num = text.toDoubleOrNull()
                                 result[name.lowercase()] = num
@@ -116,7 +122,7 @@ class MainComplicationService : SuspendingComplicationDataSourceService() {
         return result
     }
 
-    private fun calculateAQI(pm25: Double?, pm10: Double?, no2: Double?): Int {
+    private fun calculateAQI(pm25: Double?, pm10: Double?, no2: Double?, o3: Double?): Int {
         fun getPM25AQI(value: Double?): Int {
             val thresholds = arrayOf(0, 5, 15, 50, 90, 140)
             return if (value == null) {
@@ -149,7 +155,7 @@ class MainComplicationService : SuspendingComplicationDataSourceService() {
             return if (value == null) {
                 -1
             } else {
-                thresholds.indexOfFirst { it <= value }
+                thresholds.indexOfLast { it <= value }
             }
         }
 
@@ -158,7 +164,7 @@ class MainComplicationService : SuspendingComplicationDataSourceService() {
             return if (value == null) {
                 -1
             } else {
-                thresholds.indexOfFirst { it <= value }
+                thresholds.indexOfLast { it <= value }
             }
         }
 
@@ -166,8 +172,9 @@ class MainComplicationService : SuspendingComplicationDataSourceService() {
         val pm25AQI = getPM25AQI(pm25)
         val pm10AQI = getPM10AQI(pm10)
         val no2AQI = getNO2AQI(no2)
-        Log.i("calculateAQI", "PM2.5 $pm25 $pm25AQI PM10 $pm10 $pm10AQI NO2 $no2 $no2AQI")
+        val o3AQI = getO3AQI(o3)
+        Log.i("calculateAQI", "PM2.5 $pm25 $pm25AQI PM10 $pm10 $pm10AQI NO2 $no2 $no2AQI O3 $o3 $o3AQI")
 
-        return maxOf(pm25AQI, pm10AQI, no2AQI)
+        return maxOf(pm25AQI, pm10AQI, no2AQI, o3AQI)
     }
 }
